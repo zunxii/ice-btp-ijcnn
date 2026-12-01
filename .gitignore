@@ -5,6 +5,7 @@ __pycache__/
 .env
 .env.*
 data/
+models/
 outputs/activations/
 outputs/predictions/
 outputs/experiments/

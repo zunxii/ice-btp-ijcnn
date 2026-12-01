@@ -1,0 +1,82 @@
+experiment:
+  name: pilot_medgemma_chexpert
+  seed: 42
+  output_dir: outputs/experiments/pilot
+
+model:
+  model_id: google/medgemma-1.5-4b-it
+  local_model_dir: models/medgemma-1.5-4b-it
+  local_files_only: false
+  dtype: bfloat16
+  device_map: auto
+  hook_target: model.model.multi_modal_projector
+  yes_token: "Yes"
+  no_token: "No"
+  expected_yes_id: 10784
+  expected_no_id: 3771
+  prompt_template: "Answer with exactly one word: Yes or No. Does this chest X-ray show {finding}?"
+  gradient_checkpointing: true
+
+data:
+  dataset: chexpert
+  data_root: data/chexpert
+  csv_name: valid.csv
+  frontal_only: true
+  findings:
+    - Pleural Effusion
+    - Cardiomegaly
+  uncertainty_policy: ignore
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  split_seed: 42
+  activations_cache: outputs/activations/pilot_projector_activations.pt
+  baseline_csv: outputs/predictions/pilot_medgemma_baseline.csv
+
+sae:
+  input_dim: 2560
+  latent_dim: 5120
+  top_k: 32
+  n_anchors: 8
+  anchors_per_finding: 4
+  anchor_activation: softplus
+  softplus_beta: 1.0
+  concept_scale: 5.0
+  normalize_decoder: true
+
+sae_training:
+  batch_size: 4
+  epochs: 10
+  lr: 3.0e-4
+  weight_decay: 0.0
+  grad_clip: 1.0
+  lambda_recon: 1.0
+  lambda_concept: 2.0
+  lambda_anchor_l1: 0.01
+  lambda_free_l1: 0.001
+  revive_dead_anchors: true
+  dead_threshold: 0.01
+
+ice_training:
+  epochs: 5
+  lr: 1.0e-4
+  weight_decay: 0.0
+  grad_clip: 1.0
+  grad_accum_steps: 4
+  pairs_per_epoch: 48
+  match_unrelated_labels: true
+  match_view: true
+  bidirectional: true
+  lambda_recon: 1.0
+  lambda_concept: 1.0
+  lambda_sparse: 0.001
+  lambda_interchange: 1.0
+  lambda_specificity: 1.0
+  lambda_monotonicity: 0.0
+  huber_delta: 1.0
+
+evaluation:
+  dose_strengths: [0.0, 0.5, 1.0, 1.5, 2.0]
+  max_dose_images_per_finding: 10
+  max_interchange_pairs_per_finding: 20
+  active_threshold: 0.01
