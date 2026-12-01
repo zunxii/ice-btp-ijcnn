@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+.env.*
+data/
+outputs/activations/
+outputs/predictions/
+outputs/experiments/
+*.safetensors
+*.pt
+*.pth
+*.bin
